@@ -1,0 +1,50 @@
+name: Cazador Google AI
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Restaurar base de datos (deduplicación y contador SerpApi)
+        uses: actions/cache@v4
+        with:
+          path: data/cazador.db
+          key: cazador-db-${{ github.run_id }}
+          restore-keys: |
+            cazador-db-
+
+      - name: Ejecutar monitor (--once)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "587"
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          SERPAPI_MONTHLY_LIMIT: "240"
+          TELEGRAM_PUBLIC_CHANNELS: ${{ vars.TELEGRAM_PUBLIC_CHANNELS || 'tech_news_bds,aipost,artificial_intelligence_in,best_ai_tools' }}
+          GOOGLE_ALERTS_RSS_URLS: ${{ secrets.GOOGLE_ALERTS_RSS_URLS }}
+          SERPAPI_QUERIES: ${{ vars.SERPAPI_QUERIES || 'site:x.com ("Google AI Ultra" OR "Google AI Pro") (promo OR discount OR free OR student OR offer OR code)||site:x.com ("Google AI Ultra" OR "Google AI Pro") (launch OR available OR price OR plan)' }}
+          ACTIVE_START_HOUR: "06:30"
+          ACTIVE_END_HOUR: "21:30"
+          TIMEZONE: "America/Bogota"
+          SERPAPI_INTERVAL_MIN: "240"
+        run: python -m src.main --once
