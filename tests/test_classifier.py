@@ -52,6 +52,24 @@ class TestClassifierAndStorage(unittest.TestCase):
             self.assertEqual(storage.increment_serpapi_usage(1, "2026-12"), 1)
             self.assertEqual(storage.increment_serpapi_usage(2, "2026-12"), 3)
 
+    def test_topic_extraction(self):
+        res = classify_item(
+            "Google AI Ultra student discount",
+            "Exclusive promo for Google AI Ultra students on one.google.com",
+            "https://one.google.com",
+        )
+        self.assertEqual(res.label, "REAL")
+        self.assertEqual(res.topic, "google_ai_ultra_promo")
+
+    def test_topic_cooldown(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            storage = Storage(Path(tmpdir) / "cooldown.db")
+            topic = "google_ai_ultra_promo"
+            self.assertTrue(storage.can_alert_topic(topic, 24))
+            storage.mark_alert_topic(topic)
+            self.assertFalse(storage.can_alert_topic(topic, 24))
+            self.assertTrue(storage.can_alert_topic("google_ai_pro_launch", 24))
+
 
 if __name__ == "__main__":
     unittest.main()

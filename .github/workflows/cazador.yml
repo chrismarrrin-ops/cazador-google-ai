@@ -47,4 +47,5 @@ jobs:
           ACTIVE_END_HOUR: "21:30"
           TIMEZONE: "America/Bogota"
           SERPAPI_INTERVAL_MIN: "240"
+          TOPIC_COOLDOWN_HOURS: "24"
         run: python -m src.main --once

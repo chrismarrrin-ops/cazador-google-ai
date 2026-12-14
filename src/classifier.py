@@ -8,12 +8,28 @@ from dataclasses import dataclass
 class ClassificationResult:
     label: str  # "REAL" | "RUMOR" | "NOISE"
     reason: str
+    topic: str = ""  # Clave estable para el enfriamiento de 24 h (ej. "google_ai_ultra_promo")
 
 
 TARGET_PATTERNS = [
     r"\bgoogle\s+ai\s+(ultra|pro|plus)\b",
     r"\bgemini\s+(ultra|pro|advanced)\b",
     r"\bgoogle\s+one\s+ai\b",
+]
+
+PRODUCT_PATTERNS = [
+    ("google_ai_ultra", r"\bgoogle\s+ai\s+ultra\b"),
+    ("google_ai_pro", r"\bgoogle\s+ai\s+pro\b"),
+    ("google_ai_plus", r"\bgoogle\s+ai\s+plus\b"),
+    ("gemini_ultra", r"\bgemini\s+ultra\b"),
+    ("gemini_advanced", r"\bgemini\s+advanced\b"),
+]
+
+SIGNAL_PATTERNS = [
+    ("promo", r"\b(promo|promotion|discount|offer|deal|coupon|code|free|trial|student|rebate|gratis|descuento|oferta|promoci[oó]n|cup[oó]n|prueba|estudiante)\b"),
+    ("launch", r"\b(launch|launched|launching|available|rollout|rolling\s+out|announced|lanzamiento|disponible|anunci[oó])\b"),
+    ("pricing", r"\b(pricing|price|subscription|plan|tier|precio|suscripci[oó]n)\b"),
+    ("official", r"(blog\.google|one\.google\.com|gemini\.google\.com|support\.google\.com|store\.google\.com)"),
 ]
 
 ACTIONABLE_PATTERNS = [
@@ -47,6 +63,18 @@ def classify_item(title: str, text: str, url: str = "") -> ClassificationResult:
         return ClassificationResult(label="RUMOR", reason="Lenguaje especulativo o rumor sin confirmar")
 
     if any(re.search(pat, combined) for pat in ACTIONABLE_PATTERNS):
-        return ClassificationResult(label="REAL", reason="Menciona Google AI Ultra/Pro con señal oficial, precio o promoción")
+        product = next(
+            (name for name, pat in PRODUCT_PATTERNS if re.search(pat, combined)),
+            "google_ai",
+        )
+        signal = next(
+            (name for name, pat in SIGNAL_PATTERNS if re.search(pat, combined)),
+            "news",
+        )
+        return ClassificationResult(
+            label="REAL",
+            reason="Menciona Google AI Ultra/Pro con señal oficial, precio o promoción",
+            topic=f"{product}_{signal}",
+        )
 
     return ClassificationResult(label="NOISE", reason="Mención sin señal clara de lanzamiento, precio ni promoción")

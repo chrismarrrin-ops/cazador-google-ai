@@ -22,6 +22,7 @@ Edita `.env` con tus datos (nunca subas `.env` a Git):
 - **Telegram:** `TELEGRAM_BOT_TOKEN` (de `@BotFather`) y `TELEGRAM_CHAT_ID` (de `@userinfobot`).
 - **Correo (Gmail):** `SMTP_USER`, `SMTP_PASS` (*Contraseña de aplicación* de Google) y `ALERT_EMAIL_TO`.
 - **SerpApi:** `SERPAPI_API_KEY` (cuenta gratuita en `serpapi.com`, sin tarjeta).
+- **Enfriamiento:** `TOPIC_COOLDOWN_HOURS=24` → máximo **1 alerta por tema** cada 24 h (ej. `google_ai_ultra_promo`), aunque aparezcan varios enlaces distintos. Evita recibir el mismo aviso 4 veces al día.
 
 ## Uso
 

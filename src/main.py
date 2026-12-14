@@ -49,14 +49,34 @@ def process_items(items: list[FoundItem], storage: Storage, settings: Settings) 
             continue
 
         result = classify_item(item.title, item.text, item.url)
-        storage.mark_seen(item.source, item.item_id, item.url, result.label)
 
-        if result.label == "REAL":
-            real_count += 1
-            logger.info("REAL detectado [%s] %s (%s)", item.source, item.url, result.reason)
-            notify_real_item(settings, item, result.reason)
-        else:
+        if result.label != "REAL":
+            storage.mark_seen(item.source, item.item_id, item.url, result.label)
             logger.debug("Descartado [%s/%s] %s", item.source, result.label, item.url)
+            continue
+
+        if not storage.can_alert_topic(result.topic, settings.topic_cooldown_hours):
+            logger.info(
+                "Enfriamiento de %d h activo para '%s'; se omite %s",
+                settings.topic_cooldown_hours,
+                result.topic,
+                item.url,
+            )
+            # No marcamos como visto: se reintentará en el próximo ciclo
+            # y alertará cuando venza el enfriamiento (no se pierde la señal).
+            continue
+
+        storage.mark_seen(item.source, item.item_id, item.url, result.label)
+        storage.mark_alert_topic(result.topic)
+        real_count += 1
+        logger.info(
+            "REAL detectado [%s] tema='%s' %s (%s)",
+            item.source,
+            result.topic,
+            item.url,
+            result.reason,
+        )
+        notify_real_item(settings, item, result.reason)
 
     return real_count
 

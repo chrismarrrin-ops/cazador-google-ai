@@ -65,6 +65,7 @@ class Settings:
     active_end_hour: str = os.getenv("ACTIVE_END_HOUR", "21:30").strip()
     free_sources_interval_min: int = int(os.getenv("FREE_SOURCES_INTERVAL_MIN", "30"))
     serpapi_interval_min: int = int(os.getenv("SERPAPI_INTERVAL_MIN", "120"))
+    topic_cooldown_hours: int = int(os.getenv("TOPIC_COOLDOWN_HOURS", "24"))
 
 
 def get_settings() -> Settings:

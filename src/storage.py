@@ -45,6 +45,14 @@ class Storage:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS alert_cooldowns (
+                    topic TEXT PRIMARY KEY,
+                    last_alert_at_utc TEXT NOT NULL
+                )
+                """
+            )
             conn.commit()
 
     def is_seen(self, source: str, item_id: str) -> bool:
@@ -112,5 +120,40 @@ class Storage:
                 ON CONFLICT(key) DO UPDATE SET value = excluded.value
                 """,
                 (key, value),
+            )
+            conn.commit()
+
+    # --- Enfriamiento por tema (evita alertas repetidas en 24 h) ---
+
+    def get_last_alert_utc(self, topic: str) -> datetime | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT last_alert_at_utc FROM alert_cooldowns WHERE topic = ?",
+                (topic,),
+            ).fetchone()
+            if not row or not row[0]:
+                return None
+            try:
+                return datetime.fromisoformat(str(row[0]))
+            except ValueError:
+                return None
+
+    def can_alert_topic(self, topic: str, cooldown_hours: int = 24) -> bool:
+        last = self.get_last_alert_utc(topic)
+        if last is None:
+            return True
+        elapsed = (datetime.now(timezone.utc) - last).total_seconds()
+        return elapsed >= cooldown_hours * 3600
+
+    def mark_alert_topic(self, topic: str) -> None:
+        now_utc = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO alert_cooldowns (topic, last_alert_at_utc)
+                VALUES (?, ?)
+                ON CONFLICT(topic) DO UPDATE SET last_alert_at_utc = excluded.last_alert_at_utc
+                """,
+                (topic, now_utc),
             )
             conn.commit()
